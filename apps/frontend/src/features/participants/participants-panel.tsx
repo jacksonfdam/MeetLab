@@ -18,9 +18,7 @@ export function ParticipantsPanel({ self, peers, onClose }: ParticipantsPanelPro
       aria-label="Participants"
     >
       <header className="border-line flex items-center justify-between border-b px-4 py-3">
-        <h2 className="text-content text-sm font-semibold">
-          Participants ({everyone.length})
-        </h2>
+        <h2 className="text-content text-sm font-semibold">Participants ({everyone.length})</h2>
         <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close participants">
           <X />
         </Button>
@@ -38,9 +36,7 @@ export function ParticipantsPanel({ self, peers, onClose }: ParticipantsPanelPro
 
             <span className="text-content min-w-0 flex-1 truncate text-sm">
               {participant.displayName}
-              {participant.id === self?.id && (
-                <span className="text-content-muted"> (you)</span>
-              )}
+              {participant.id === self?.id && <span className="text-content-muted"> (you)</span>}
             </span>
 
             {participant.isHost && (
