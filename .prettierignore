@@ -1,0 +1,8 @@
+node_modules/
+.claude/
+dist/
+build/
+coverage/
+pnpm-lock.yaml
+.vercel/
+*.tsbuildinfo
