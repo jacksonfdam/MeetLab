@@ -384,12 +384,12 @@ Every lesson includes: estimated duration, difficulty, objectives, theory with t
 
 ## Branch strategy
 
-`main` holds the complete project. Each lesson has a corresponding branch so you can see the code at that point:
+`main` holds the complete project. Each of the 48 lessons has a branch so you can see the code that lesson teaches:
 
 ```bash
 git switch frontend-13     # first offer and answer
-git switch backend-15      # the relay
-git switch integration-02  # debugging
+git switch backend-15      # the signaling relay
+git switch integration-02  # debugging WebRTC
 ```
 
 ```text
@@ -399,9 +399,11 @@ backend-00 … 20      the backend track
 integration-00 … 04, integration-final
 ```
 
-Branch names match lesson ids exactly, and each lesson page in the codelab shows the `git switch` command for its branch.
+Branch names match lesson ids exactly, and each lesson page shows the `git switch` command for its branch. Every branch points at a commit verified to typecheck cleanly across the workspace.
 
-Development uses **micro commits** with Conventional Commits, enforced by commitlint. The log is part of the teaching material — `git log --oneline` on any branch reads as the story of how the feature was assembled:
+Two things worth knowing before you use them: the sequence is **not strictly monotonic** (the repo was built bottom-up, the lessons teach top-down), and some lessons **share a commit** where they describe the same file. **[BRANCHES.md](./BRANCHES.md) explains both precisely** — read it before relying on the branches, and use `main` when you want the finished, runnable app.
+
+Development uses **micro commits** with Conventional Commits, enforced by commitlint. The log is part of the teaching material — `git log --oneline` reads as the story of how a feature was assembled:
 
 ```text
 feat(backend): relay webrtc signaling between peers
