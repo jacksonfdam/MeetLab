@@ -14,5 +14,5 @@
   "include": ["eslint.config.ts", "commitlint.config.ts"],
   /* Project references give editors and `tsc --build` the dependency graph, so
      `@meetlab/shared` is rebuilt before the apps that consume it. */
-  "references": [{ "path": "./packages/shared" }]
+  "references": [{ "path": "./packages/shared/tsconfig.build.json" }]
 }

@@ -2,20 +2,15 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023"],
-    /* `crypto` is a global in Node 19+ and in every browser we target, but it
-       is not part of `lib.es2023`. Pulling in the Node types gives us the
-       global declaration without committing this package to `lib.dom`, which
-       it must not have — the backend consumes it too. */
     "types": ["node"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "composite": true,
-    "declaration": true,
-    "declarationMap": true,
-    "sourceMap": true,
-    "outDir": "./dist",
-    "rootDir": "./src"
+    "noEmit": true
   },
+  /* The editor/lint project. Unlike `tsconfig.build.json` this one *does*
+     claim test files, so typescript-eslint can type-check them. Tests are
+     code too: an untyped test is a test that can silently stop asserting
+     anything. */
   "include": ["src/**/*.ts"],
-  "exclude": ["dist", "node_modules", "src/**/*.test.ts"]
+  "references": [{ "path": "./tsconfig.build.json" }]
 }
