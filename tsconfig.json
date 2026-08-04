@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "noEmit": true
+  },
+  /* The root project owns only the repo-level config files. Everything else
+     belongs to a package tsconfig, which the TypeScript project service finds
+     by walking up from the file. Claiming these here is what lets
+     typescript-eslint type-check them like any other source file. */
+  "include": ["eslint.config.ts", "commitlint.config.ts"],
+  /* Project references give editors and `tsc --build` the dependency graph, so
+     `@meetlab/shared` is rebuilt before the apps that consume it. */
+  "references": [{ "path": "./packages/shared" }]
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "MeetLab base configuration",
+  "compilerOptions": {
+    /* Language and emit ------------------------------------------------- */
+    "target": "ES2023",
+    "useDefineForClassFields": true,
+    "moduleDetection": "force",
+
+    /* Interop ------------------------------------------------------------ */
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+
+    /* `verbatimModuleSyntax` forces us to write `import type { X }` when we
+       only need a type. That is not stylistic pedantry: it lets bundlers and
+       the Node type-stripping loader erase imports without having to resolve
+       the module graph first. */
+    "verbatimModuleSyntax": true,
+
+    /* `erasableSyntaxOnly` bans TypeScript-only runtime constructs (enums,
+       parameter properties, namespaces) so every file can be executed by
+       Node's native type stripping. It keeps the codebase honest. */
+    "erasableSyntaxOnly": true,
+
+    /* Type checking ------------------------------------------------------ */
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "allowUnreachableCode": false,
+
+    /* Performance -------------------------------------------------------- */
+    "skipLibCheck": true
+  }
+}
