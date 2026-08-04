@@ -8,11 +8,11 @@
 
   "rewrites": [
     {
-      "source": "/demo/:path*",
+      "source": "/demo/((?!_vercel/).*)",
       "destination": "/demo/index.html"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!_vercel/).*)",
       "destination": "/index.html"
     }
   ],
