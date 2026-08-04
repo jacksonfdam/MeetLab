@@ -150,6 +150,19 @@ export function useWebRtcMesh(options: UseWebRtcMeshOptions): WebRtcMesh {
         if (track.kind === 'video') entry.videoSender = sender;
         else entry.audioSender = sender;
       }
+    } else {
+      /*
+       * No camera — a denied permission, or no device at all.
+       *
+       * Explicit receive-only transceivers are required, not optional. A peer
+       * connection with no tracks and no transceivers has nothing to describe,
+       * so `negotiationneeded` never fires, no offer is ever created, and the
+       * participant silently fails to connect to anyone. Declaring what we
+       * want to *receive* gives the negotiation something to talk about, and
+       * the user joins as a viewer instead of joining as a black rectangle.
+       */
+      pc.addTransceiver('audio', { direction: 'recvonly' });
+      pc.addTransceiver('video', { direction: 'recvonly' });
     }
 
     // If we are already screen sharing when a new peer joins, they should
