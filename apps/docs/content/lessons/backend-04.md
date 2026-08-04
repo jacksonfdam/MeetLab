@@ -55,11 +55,9 @@ Then the specific ones: `BadRequestError`, `UnauthorizedError`, `NotFoundError`,
 ```ts
 if (err instanceof AppError) {
   log.warn('request failed', { code: err.code, status: err.status });
-  res
-    .status(err.status)
-    .json({
-      error: { code: err.code, message: err.message, ...(err.details && { details: err.details }) },
-    });
+  res.status(err.status).json({
+    error: { code: err.code, message: err.message, ...(err.details && { details: err.details }) },
+  });
   return;
 }
 
