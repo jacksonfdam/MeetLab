@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>MeetLab — video meetings, built from scratch</title>
+    <meta
+      name="description"
+      content="A Google Meet style video meeting app built step by step with React, WebRTC and WebSockets."
+    />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    <!--
+      Set the theme before first paint.
+
+      React cannot do this: the app mounts after the browser has already
+      painted, so a dark-mode user would see a white flash on every load. This
+      is the one case where a blocking inline script is the right answer — it
+      is a few hundred bytes and it runs before anything is drawn.
+    -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('meetlab.theme');
+          var theme =
+            stored === 'light' || stored === 'dark'
+              ? stored
+              : window.matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'dark';
+          document.documentElement.classList.toggle('dark', theme === 'dark');
+        } catch (_) {
+          /* Private mode can throw on localStorage. Dark stays as the default. */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

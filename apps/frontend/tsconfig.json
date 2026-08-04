@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+
+    /* Vite does the emitting. TypeScript's only job here is to be right. */
+    "noEmit": true,
+
+    /* No `baseUrl`: it is deprecated in TypeScript 6 and removed in 7. Since
+       TS 5.9 `paths` entries resolve relative to the tsconfig that declares
+       them, which is what we want anyway. */
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "vite.config.ts"],
+  "references": [{ "path": "../../packages/shared/tsconfig.build.json" }]
+}
