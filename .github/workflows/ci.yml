@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Lesson branches are checked on demand rather than on every push, so that
+  # 48 branches do not each burn CI minutes on every commit to main.
+  workflow_dispatch:
+
+# Cancel superseded runs on the same ref. Without this, pushing three commits
+# in a minute runs three full pipelines and you wait for the oldest.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          # Read from package.json `engines` rather than pinned here, so there
+          # is one place to change the supported version.
+          node-version-file: package.json
+          cache: pnpm
+
+      - name: Install dependencies
+        # `--frozen-lockfile` fails if the lockfile does not match the
+        # manifests, which is what catches a dependency added without
+        # committing the lockfile.
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared package
+        # Both apps import its compiled output, so this must precede typecheck.
+        run: pnpm --filter @meetlab/shared build
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build all packages
+        run: pnpm --recursive --sequential build
+
+  # A deliberately separate job: it must fail loudly and on its own, because a
+  # commit message cannot be fixed by editing a file.
+  commit-messages:
+    name: Commit messages
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # commitlint needs the full history of the PR branch to walk the range.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Validate Conventional Commits
+        run: >-
+          pnpm exec commitlint
+          --from ${{ github.event.pull_request.base.sha }}
+          --to ${{ github.event.pull_request.head.sha }}
+          --verbose
