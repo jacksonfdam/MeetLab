@@ -205,9 +205,18 @@ export const useMeetingStore = create<MeetingState>()((set) => ({
  *
  * The catch, and it is the classic Zustand footgun: a selector that builds a
  * new object or array on every call — `Object.values(...)` here — returns a
- * value that is never reference-equal to the last one, so the component
- * re-renders on *every* store change regardless. `useShallow` at the call site
- * is the fix; see `video-grid.tsx`.
+ * value that is never reference-equal to the last one. Zustand compares with
+ * `Object.is`, so the component re-renders, which re-runs the selector, which
+ * produces another new array. React gives up with "Maximum update depth
+ * exceeded".
+ *
+ * The fix is `useShallow` at the call site, and it is required rather than
+ * merely advisable:
+ *
+ *     const peers = useMeetingStore(useShallow(selectPeerList));
+ *
+ * See `room-page.tsx`. This bug is invisible to TypeScript and to a unit test;
+ * it only appears when the component actually mounts.
  */
 export const selectPeerList = (state: MeetingState): Participant[] => Object.values(state.peers);
 
