@@ -98,6 +98,30 @@ export default tseslint.config(
     },
   },
 
+  /* ---- Plain JavaScript build scripts ----------------------------------- */
+  {
+    /*
+     * `scripts/*.mjs` runs under plain Node with no build step, so it is not
+     * claimed by any tsconfig — and type-aware rules cannot run without one.
+     * `disableTypeChecked` turns those rules off for these files rather than
+     * excluding them from linting altogether, so they still get the syntactic
+     * and correctness rules.
+     */
+    files: ['**/*.mjs', '**/*.cjs', '**/*.js'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      globals: globals.node,
+      parserOptions: {
+        /*
+         * `disableTypeChecked` switches off the type-aware *rules*, but the
+         * parser would still try to locate a tsconfig for the file and fail
+         * with "not found by the project service". This turns the lookup off.
+         */
+        projectService: false,
+      },
+    },
+  },
+
   /* ---- Tests ------------------------------------------------------------ */
   {
     files: ['**/*.{test,spec}.{ts,tsx}'],

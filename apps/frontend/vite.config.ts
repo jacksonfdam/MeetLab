@@ -12,6 +12,18 @@ import { defineConfig } from 'vite';
  * still works, but it re-runs the whole extraction on every change.
  */
 export default defineConfig({
+  /*
+   * The demo is served from `/demo/` on the codelab's domain, with the docs
+   * site at `/`. `base` makes Vite emit every asset URL with that prefix, so
+   * `/demo/assets/index-abc.js` resolves instead of `/assets/index-abc.js` —
+   * which would hit the docs deployment and 404.
+   *
+   * It also populates `import.meta.env.BASE_URL`, which the router's basename
+   * and the meeting-invite link both derive from. Change this one value and
+   * the whole app relocates.
+   */
+  base: '/demo/',
+
   plugins: [react(), tailwindcss()],
 
   resolve: {

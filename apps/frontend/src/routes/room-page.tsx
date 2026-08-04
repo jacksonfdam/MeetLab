@@ -326,7 +326,18 @@ export function RoomPage() {
   /* -- share link -------------------------------------------------------------- */
 
   const copyLink = useCallback(() => {
-    const url = `${window.location.origin}/${roomId ?? ''}`;
+    /*
+     * `BASE_URL` rather than a hardcoded path.
+     *
+     * This app is served from `/demo/` on the codelab's domain, so the
+     * invitation link must be `https://host/demo/abc-defg-hij` — not
+     * `https://host/abc-defg-hij`, which lands on the docs site and 404s.
+     *
+     * Vite sets `import.meta.env.BASE_URL` from `base` in `vite.config.ts`
+     * (with a trailing slash), so this stays correct if the app is ever moved
+     * back to a domain root or mounted somewhere else entirely.
+     */
+    const url = `${window.location.origin}${import.meta.env.BASE_URL}${roomId ?? ''}`;
     void navigator.clipboard.writeText(url).then(() => {
       setCopied(true);
       window.setTimeout(() => {

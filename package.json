@@ -16,6 +16,7 @@
     "dev:api": "pnpm --filter @meetlab/backend dev",
     "dev:docs": "pnpm --filter @meetlab/docs dev",
     "build": "pnpm --recursive --sequential build",
+    "build:site": "pnpm --filter @meetlab/shared build && pnpm --filter @meetlab/docs build && pnpm --filter @meetlab/frontend build && node scripts/assemble-site.mjs",
     "typecheck": "pnpm --recursive typecheck",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

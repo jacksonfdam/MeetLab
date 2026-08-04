@@ -3,8 +3,11 @@ import { Link } from 'react-router';
 import { TRACKS, lessons, lessonsFor, totalMinutes } from '@/lib/content';
 import { useProgress } from '@/lib/progress';
 
+// Served from /demo on this same domain in production; a separate dev server
+// locally. See `layout.tsx` for the reasoning.
 const DEMO_URL =
-  (import.meta.env.VITE_DEMO_URL as string | undefined) ?? 'https://meetlab.vercel.app';
+  (import.meta.env.VITE_DEMO_URL as string | undefined) ??
+  (import.meta.env.DEV ? 'http://localhost:5173' : '/demo');
 
 export function HomePage() {
   const { completed } = useProgress();

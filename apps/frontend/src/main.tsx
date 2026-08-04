@@ -40,11 +40,23 @@ if (!container) {
   throw new Error('Root element #root is missing from index.html');
 }
 
+/**
+ * The router's basename, derived from Vite's `base` rather than hardcoded.
+ *
+ * The app is mounted at `/demo/` beneath the codelab site. Without a basename,
+ * `<Link to="/">` would navigate to the docs home page and every route would
+ * be matched against the wrong path.
+ *
+ * `BASE_URL` carries a trailing slash (`/demo/`); React Router wants none, and
+ * a bare `/` when the app is at a domain root.
+ */
+const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
+
 createRoot(container).render(
   <StrictMode>
     <AppErrorBoundary>
       <TooltipProvider>
-        <BrowserRouter>
+        <BrowserRouter basename={basename}>
           <App />
         </BrowserRouter>
       </TooltipProvider>

@@ -231,42 +231,81 @@ pnpm build         # build every package in dependency order
 
 ## Deploying
 
-The two halves deploy differently, and the reason matters.
-
 ```mermaid
 graph LR
     U[Browser]
-    U -->|static files| V["Vercel<br/>frontend + docs"]
+    U -->|"/ and /demo"| V["Vercel — one project<br/>docs at / · demo at /demo"]
     U -->|"HTTPS + WSS"| R["Railway / Render<br/>signaling server"]
+    U <-->|"encrypted media"| U2[Other browser]
     style V fill:#000,color:#fff
     style R fill:#8b5cf6,color:#fff
 ```
 
+One Vercel project serves both static apps on a single domain:
+
+| Path                 | Serves       |
+| -------------------- | ------------ |
+| `/`                  | the codelab  |
+| `/lesson/backend-14` | a lesson     |
+| `/demo/`             | the demo app |
+| `/demo/abc-defg-hij` | a meeting    |
+
 **The backend cannot run on a serverless platform.** It needs long-lived WebSocket connections and in-memory room state that outlives a single request. Neither survives a function invocation.
 
-### Frontend and docs → Vercel
+### Frontend + docs → Vercel (one project)
 
-Create **two** Vercel projects from this repository:
+Both are static Vite bundles, so hosting them together is just a matter of building both and copying them into one tree:
 
-| Project        | Root directory  | Build command                                                                  |
-| -------------- | --------------- | ------------------------------------------------------------------------------ |
-| `meetlab`      | `apps/frontend` | `pnpm --filter @meetlab/shared build && pnpm --filter @meetlab/frontend build` |
-| `meetlab-docs` | `apps/docs`     | `pnpm --filter @meetlab/shared build && pnpm --filter @meetlab/docs build`     |
+```bash
+pnpm build:site
+```
 
-Enable **Include files outside the root directory** so the workspace packages resolve.
+That builds `@meetlab/shared`, then the docs, then the demo, then runs `scripts/assemble-site.mjs` to produce:
+
+```text
+dist/           the codelab
+dist/demo/      the demo app
+```
+
+Vercel project settings — only one field is not in `vercel.json`:
+
+| Field           | Value                           |
+| --------------- | ------------------------------- |
+| Root Directory  | **empty** (the repository root) |
+| everything else | from `vercel.json`              |
+
+The committed `vercel.json` pins `installCommand`, `buildCommand`, `outputDirectory` and the rewrites, so the deploy is deterministic rather than dependent on dashboard fields or Vercel's framework auto-detection.
 
 Environment variables:
 
 ```bash
-# meetlab (frontend)
-VITE_API_URL=https://your-service.up.railway.app
-
-# meetlab-docs
-VITE_DEMO_URL=https://meetlab.vercel.app
+VITE_API_URL=https://your-service.up.railway.app   # required, see the warning below
 VITE_REPO_URL=https://github.com/jacksonfdam/MeetLab
 ```
 
-Both apps ship a `vercel.json` with the SPA rewrite. Without it, `https://meetlab.vercel.app/abc-defg-hij` — the invitation link you ask people to share — returns 404.
+> **`VITE_API_URL` is build-time.** Vite inlines it into the bundle, so setting it is not enough — you must redeploy. Without it the demo calls `http://localhost:3001` and every "Start a meeting" fails with a network error.
+
+#### Why the demo needs a base path
+
+Being served from a subpath is not free. Three things must agree, and all three derive from one value:
+
+```ts
+// apps/frontend/vite.config.ts
+base: '/demo/'; // asset URLs -> /demo/assets/...
+```
+
+```tsx
+// apps/frontend/src/main.tsx
+const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
+<BrowserRouter basename={basename}>              // routes resolve under /demo
+```
+
+```ts
+// apps/frontend/src/routes/room-page.tsx
+`${window.location.origin}${import.meta.env.BASE_URL}${roomId}`; // invite links
+```
+
+Miss the first and the page is blank with 404ing assets. Miss the second and every route matches the wrong path. Miss the third and the invitation link you ask people to share lands on the docs site. `scripts/assemble-site.mjs` fails the build if the demo was built without the correct `base`, so that failure cannot reach production silently.
 
 ### Backend → Railway or Render
 
@@ -288,6 +327,8 @@ LOG_LEVEL=info
 
 Do **not** set `PORT` — the platform injects it. Use `wss://`, not `ws://`: an HTTPS page cannot open an insecure WebSocket.
 
+Note `CORS_ORIGINS` is the **docs domain**, because the demo is served from it.
+
 A `render.yaml` is included for Render's blueprint deploys.
 
 ### TURN
@@ -301,6 +342,15 @@ TURN_CREDENTIAL=<HMAC credential>
 ```
 
 All three must be set together. Use time-limited credentials — static ones in a client bundle are a public relay for anyone who views source. See lesson `integration-03`.
+
+### Verify a deploy
+
+```bash
+curl -sI https://meetlab.vercel.app/lesson/backend-14 | head -1    # 200 -> docs rewrite
+curl -sI https://meetlab.vercel.app/demo/abc-defg-hij   | head -1  # 200 -> demo rewrite
+```
+
+Open both in a **fresh tab**, not by clicking through — client-side navigation passes even when a rewrite is missing.
 
 ---
 

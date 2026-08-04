@@ -9,9 +9,14 @@ import { cn } from '@/lib/cn';
  * Both are overridable at build time so a fork does not have to edit source.
  * Vite inlines `import.meta.env.VITE_*` at build, so these cost nothing at
  * runtime.
+ *
+ * The demo ships at `/demo` on this same domain, so the default is a relative
+ * path rather than an absolute URL. In development the two apps run on separate
+ * ports, so point at the frontend's dev server instead.
  */
 const DEMO_URL =
-  (import.meta.env.VITE_DEMO_URL as string | undefined) ?? 'https://meetlab.vercel.app';
+  (import.meta.env.VITE_DEMO_URL as string | undefined) ??
+  (import.meta.env.DEV ? 'http://localhost:5173' : '/demo');
 const REPO_URL =
   (import.meta.env.VITE_REPO_URL as string | undefined) ?? 'https://github.com/jacksonfdam/MeetLab';
 
