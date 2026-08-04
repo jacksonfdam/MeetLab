@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+
+  "framework": "vite",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm --filter @meetlab/shared build && pnpm --filter @meetlab/docs build",
+  "outputDirectory": "dist",
+
   "rewrites": [
     {
       "source": "/(.*)",
