@@ -24,7 +24,7 @@ catalog:
 
   # --- Runtime: backend ---
   express: ^5.2.1
-  ws: ^8.21.2
+  ws: ^8.18.0
   jsonwebtoken: ^9.0.3
   cors: ^2.8.5
   dotenv: ^17.2.4
@@ -67,9 +67,13 @@ catalog:
 # the intent survives a change in defaults.
 minimumReleaseAge: 1440
 
-# pnpm no longer runs postinstall scripts unless a package is allow-listed.
-# These compile native/optional binaries we genuinely need.
-onlyBuiltDependencies:
-  - esbuild
-  - '@tailwindcss/oxide'
-  - unrs-resolver
+# pnpm does not run install scripts unless a package is explicitly allowed.
+# A postinstall script is arbitrary code execution at install time, which is
+# the single most abused step in the JavaScript supply chain — so the default
+# is "no" and each exception is a deliberate decision recorded here.
+# These are build toolchains that genuinely need to fetch or compile a native
+# binary for the host platform.
+allowBuilds:
+  esbuild: true
+  '@tailwindcss/oxide': true
+  unrs-resolver: true
