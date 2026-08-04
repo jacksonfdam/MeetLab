@@ -24,7 +24,6 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/*.tsbuildinfo',
       '**/.vercel/**',
-      'apps/frontend/src/components/ui/**', // vendored shadcn/ui primitives
     ],
   },
 
