@@ -7,7 +7,10 @@
     "moduleResolution": "NodeNext",
     "noEmit": true
   },
-  "include": ["src/**/*.ts"],
+  /* Claims the test files and the Vitest config, which `tsconfig.build.json`
+     deliberately excludes. Config files are code too — an untyped
+     `vitest.config.ts` is where a silently ignored option goes to hide. */
+  "include": ["src/**/*.ts", "vitest.config.ts"],
   "references": [
     { "path": "./tsconfig.build.json" },
     { "path": "../../packages/shared/tsconfig.build.json" }
