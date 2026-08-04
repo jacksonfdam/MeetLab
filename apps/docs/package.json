@@ -1,0 +1,40 @@
+{
+  "name": "@meetlab/docs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The MeetLab codelab — a Google Codelabs style site generated from the lesson markdown.",
+  "scripts": {
+    "dev": "vite --port 5175",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@vercel/analytics": "catalog:",
+    "clsx": "catalog:",
+    "lucide-react": "catalog:",
+    "mermaid": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-markdown": "catalog:",
+    "react-router": "catalog:",
+    "rehype-slug": "catalog:",
+    "remark-gfm": "catalog:",
+    "shiki": "catalog:",
+    "tailwind-merge": "catalog:"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

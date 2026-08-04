@@ -1,0 +1,192 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --canvas: oklch(0.99 0 0);
+  --surface: oklch(1 0 0);
+  --surface-raised: oklch(0.97 0.002 250);
+  --surface-sunken: oklch(0.95 0.003 250);
+  --content: oklch(0.24 0.01 250);
+  --content-muted: oklch(0.52 0.012 250);
+  --line: oklch(0.9 0.004 250);
+  --accent: oklch(0.55 0.19 262);
+  --accent-content: oklch(0.99 0 0);
+  --accent-soft: oklch(0.95 0.03 262);
+  --success: oklch(0.58 0.15 152);
+  --warning: oklch(0.7 0.16 78);
+  --danger: oklch(0.55 0.21 26);
+}
+
+.dark {
+  --canvas: oklch(0.18 0.004 260);
+  --surface: oklch(0.22 0.005 260);
+  --surface-raised: oklch(0.27 0.006 260);
+  --surface-sunken: oklch(0.15 0.004 260);
+  --content: oklch(0.95 0.002 260);
+  --content-muted: oklch(0.7 0.008 260);
+  --line: oklch(0.32 0.007 260);
+  --accent: oklch(0.78 0.13 258);
+  --accent-content: oklch(0.2 0.02 260);
+  --accent-soft: oklch(0.3 0.05 258);
+  --success: oklch(0.72 0.16 152);
+  --warning: oklch(0.8 0.15 80);
+  --danger: oklch(0.65 0.2 25);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-content: var(--content);
+  --color-content-muted: var(--content-muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-content: var(--accent-content);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+    /* Anchored headings must clear the sticky header. */
+    scroll-padding-top: 5rem;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-canvas text-content font-sans antialiased;
+  }
+  :focus-visible {
+    @apply outline-accent outline-2 outline-offset-2;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+/*
+ * Lesson typography.
+ *
+ * Hand-written rather than `@tailwindcss/typography`. The plugin is excellent
+ * and also opinionated in ways that fight a codelab: it styles `pre` blocks we
+ * hand to Shiki, and it sets a max-width we override anyway. Forty lines of
+ * explicit rules is less code than the overrides would be.
+ */
+@utility lesson-prose {
+  & > * + * {
+    margin-top: 1.15rem;
+  }
+
+  & h2 {
+    @apply text-content mt-12 scroll-mt-24 text-2xl font-semibold tracking-tight;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  & h3 {
+    @apply text-content mt-8 scroll-mt-24 text-lg font-semibold;
+  }
+
+  & p {
+    @apply text-content leading-7;
+  }
+
+  & a {
+    @apply text-accent underline decoration-1 underline-offset-2;
+  }
+
+  & ul {
+    @apply list-disc space-y-1.5 pl-6;
+  }
+
+  & ol {
+    @apply list-decimal space-y-1.5 pl-6;
+  }
+
+  & li {
+    @apply text-content leading-7;
+  }
+
+  & strong {
+    @apply text-content font-semibold;
+  }
+
+  /* Inline code only — Shiki blocks are styled by their own container. */
+  & :not(pre) > code {
+    @apply bg-surface-sunken text-content rounded px-1.5 py-0.5 font-mono text-[0.85em];
+  }
+
+  & blockquote {
+    @apply border-accent bg-accent-soft/40 text-content rounded-r-lg border-l-4 py-3 pr-4 pl-4;
+  }
+
+  & table {
+    @apply border-line w-full border-collapse overflow-hidden rounded-lg border text-sm;
+  }
+
+  & th {
+    @apply bg-surface-raised text-content border-line border px-3 py-2 text-left font-semibold;
+  }
+
+  & td {
+    @apply border-line text-content border px-3 py-2 align-top;
+  }
+
+  & hr {
+    @apply border-line my-10;
+  }
+}
+
+@utility scrollbar-slim {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+
+/*
+ * Shiki dual-theme output.
+ *
+ * We highlight with `defaultColor: false`, so Shiki emits *both* themes as
+ * custom properties (`--shiki-light`, `--shiki-dark`) and applies neither.
+ * These two rules choose one. The payoff is that switching theme re-colours
+ * every code block instantly with no re-highlighting and no JavaScript —
+ * which is the whole reason for taking the dual-theme output in the first
+ * place.
+ *
+ * Without these rules the tokens inherit the surrounding text colour and the
+ * code renders monochrome, which looks like Shiki failed when it did not.
+ */
+/* Colour only. Setting `background-color` on the spans as well paints a
+   visible box behind every token, which is a surprisingly ugly failure. */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+}
+
+html.dark .shiki,
+html.dark .shiki span {
+  color: var(--shiki-dark);
+}
+
+/* The wrapper carries the rounded border, so the inner <pre> must not paint
+   its own corners over it. */
+.shiki-host .shiki {
+  background-color: transparent !important;
+}
+
+.shiki-host {
+  background-color: var(--color-surface-sunken);
+}
