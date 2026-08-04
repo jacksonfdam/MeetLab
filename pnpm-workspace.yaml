@@ -1,0 +1,65 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# A single source of truth for dependency versions across every workspace
+# package. Referenced from package.json files as `"react": "catalog:"`.
+# This keeps the frontend, backend and docs apps from drifting apart, which is
+# a very common failure mode in teaching repositories with many branches.
+catalog:
+  # --- Runtime: shared ---
+  zod: ^4.4.3
+
+  # --- Runtime: frontend ---
+  react: ^19.2.8
+  react-dom: ^19.2.8
+  react-router: ^8.3.0
+  zustand: ^5.0.14
+  motion: ^12.43.0
+  clsx: ^2.1.1
+  tailwind-merge: ^3.6.0
+  class-variance-authority: ^0.7.1
+  lucide-react: ^1.28.0
+  '@vercel/analytics': ^2.0.1
+
+  # --- Runtime: backend ---
+  express: ^5.2.1
+  ws: ^8.21.2
+  jsonwebtoken: ^9.0.3
+  cors: ^2.8.5
+  dotenv: ^17.2.4
+
+  # --- Runtime: docs ---
+  react-markdown: ^10.1.0
+  remark-gfm: ^4.0.1
+  rehype-slug: ^6.0.0
+  shiki: ^4.4.1
+  mermaid: ^11.16.0
+
+  # --- Build / dev tooling ---
+  typescript: ^6.0.3
+  vite: ^8.2.0
+  '@vitejs/plugin-react': ^6.0.5
+  tailwindcss: ^4.3.3
+  '@tailwindcss/vite': ^4.3.3
+  tsx: ^4.23.5
+  vitest: ^4.1.10
+  eslint: ^10.8.0
+  typescript-eslint: ^8.66.0
+  prettier: ^3.9.6
+
+  # --- Types ---
+  '@types/node': ^25.0.0
+  '@types/react': ^19.2.8
+  '@types/react-dom': ^19.2.8
+  '@types/express': ^5.0.6
+  '@types/ws': ^8.18.1
+  '@types/jsonwebtoken': ^9.0.10
+  '@types/cors': ^2.8.19
+
+# pnpm 10 no longer runs postinstall scripts unless a package is allow-listed.
+# These three compile native/optional binaries we genuinely need.
+onlyBuiltDependencies:
+  - esbuild
+  - '@tailwindcss/oxide'
+  - unrs-resolver
