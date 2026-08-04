@@ -3,7 +3,6 @@ import { Check, Copy, Loader2, WifiOff } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { ChatPanel } from '@/features/chat/chat-panel';
 import { ControlBar } from '@/features/controls/control-bar';
 import { ParticipantsPanel } from '@/features/participants/participants-panel';
@@ -16,6 +15,7 @@ import { formatDuration } from '@/lib/utils';
 import { selectPeerList, useMeetingStore, type PeerQuality } from '@/stores/meeting-store';
 import { useSessionStore } from '@/stores/session-store';
 import { useSettingsStore } from '@/stores/settings-store';
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * The meeting.
@@ -45,7 +45,17 @@ export function RoomPage() {
   const videoDeviceId = useSettingsStore((state) => state.videoDeviceId);
 
   const self = useMeetingStore((state) => state.self);
-  const peers = useMeetingStore(selectPeerList);
+  /*
+   * `useShallow` is mandatory here, not an optimisation.
+   *
+   * `selectPeerList` calls `Object.values(...)`, which builds a new array on
+   * every invocation. Zustand compares the selector's result with `Object.is`,
+   * so a fresh array is always "changed" — the component re-renders, the
+   * selector runs again, and React aborts with "Maximum update depth
+   * exceeded". `useShallow` compares element by element instead, so an
+   * unchanged peer list compares equal and the loop never starts.
+   */
+  const peers = useMeetingStore(useShallow(selectPeerList));
   const status = useMeetingStore((state) => state.status);
   const statusDetail = useMeetingStore((state) => state.statusDetail);
   const unreadCount = useMeetingStore((state) => state.unreadCount);
@@ -182,10 +192,28 @@ export function RoomPage() {
     [mesh, store],
   );
 
+  /**
+   * Do not open the socket until the camera request has resolved.
+   *
+   * This ordering is load-bearing, and getting it wrong produces a bug that
+   * looks nothing like its cause. `getUserMedia` takes a few hundred
+   * milliseconds; the WebSocket connects in a few. Connect them in parallel
+   * and `welcome` arrives — carrying the list of peers to call — while
+   * `localStream` is still `null`. Every `RTCPeerConnection` is then built
+   * with no tracks, `negotiationneeded` never fires because there is nothing
+   * to negotiate, no offer is ever sent, and both participants sit looking at
+   * a permanently black tile with no error anywhere.
+   *
+   * Waiting for media to *settle* — not to succeed — is the fix. A user who
+   * denied camera access still joins; they simply join as a receiver.
+   */
+  const mediaSettled =
+    media.status === 'ready' || media.status === 'denied' || media.status === 'unavailable';
+
   const socketUrl = useMemo(() => {
-    if (!credentials) return null;
+    if (!credentials || !mediaSettled) return null;
     return `${credentials.socketUrl}?token=${encodeURIComponent(credentials.accessToken)}`;
-  }, [credentials]);
+  }, [credentials, mediaSettled]);
 
   const signaling = useSignaling({
     url: socketUrl,
@@ -319,106 +347,102 @@ export function RoomPage() {
   const sidePanelOpen = chatOpen || participantsOpen;
 
   return (
-    <TooltipProvider delayDuration={300}>
-      <main className="bg-canvas flex h-dvh flex-col overflow-hidden">
-        {/* Header */}
-        <header className="flex shrink-0 items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <span className="text-content font-mono text-sm">{roomId}</span>
-            <Button variant="ghost" size="sm" onClick={copyLink} aria-label="Copy the meeting link">
-              {copied ? <Check className="text-success" /> : <Copy />}
-              {copied ? 'Copied' : 'Copy link'}
-            </Button>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {status === 'reconnecting' && (
-              <span className="text-warning flex items-center gap-1.5 text-xs" role="status">
-                <Loader2 className="size-3.5 animate-spin" />
-                {statusDetail ?? 'Reconnecting…'}
-              </span>
-            )}
-            {status === 'failed' && (
-              <span className="text-danger flex items-center gap-1.5 text-xs" role="alert">
-                <WifiOff className="size-3.5" />
-                {statusDetail ?? 'Disconnected'}
-              </span>
-            )}
-            <span className="text-content-muted text-xs tabular-nums">
-              {formatDuration(elapsed)}
-            </span>
-          </div>
-        </header>
-
-        {/* Stage */}
-        <div className="relative flex min-h-0 flex-1 gap-3 px-3 pb-1">
-          <div className="relative min-w-0 flex-1">
-            <VideoGrid
-              self={self}
-              peers={peers}
-              localStream={media.stream}
-              isScreenSharing={media.isScreenSharing}
-            />
-            <ReactionOverlay />
-          </div>
-
-          {sidePanelOpen && (
-            <div className="w-full max-w-sm shrink-0 md:w-80">
-              {chatOpen ? (
-                <ChatPanel
-                  selfId={self?.id ?? null}
-                  onSend={(text) => {
-                    send({ type: 'chat', text });
-                  }}
-                  onTypingChange={(isTyping) => {
-                    send({ type: 'typing', isTyping });
-                  }}
-                  onClose={() => {
-                    setChatOpen(false);
-                  }}
-                />
-              ) : (
-                <ParticipantsPanel
-                  self={self}
-                  peers={peers}
-                  onClose={() => {
-                    setParticipantsOpen(false);
-                  }}
-                />
-              )}
-            </div>
-          )}
+    <main className="bg-canvas flex h-dvh flex-col overflow-hidden">
+      {/* Header */}
+      <header className="flex shrink-0 items-center justify-between px-4 py-3">
+        <div className="flex items-center gap-3">
+          <span className="text-content font-mono text-sm">{roomId}</span>
+          <Button variant="ghost" size="sm" onClick={copyLink} aria-label="Copy the meeting link">
+            {copied ? <Check className="text-success" /> : <Copy />}
+            {copied ? 'Copied' : 'Copy link'}
+          </Button>
         </div>
 
-        <ControlBar
-          audioEnabled={media.audioEnabled}
-          videoEnabled={media.videoEnabled}
-          isScreenSharing={media.isScreenSharing}
-          canScreenShare={typeof navigator.mediaDevices?.getDisplayMedia === 'function'}
-          chatOpen={chatOpen}
-          participantsOpen={participantsOpen}
-          unreadCount={unreadCount}
-          participantCount={peers.length + (self ? 1 : 0)}
-          onToggleAudio={media.toggleAudio}
-          onToggleVideo={media.toggleVideo}
-          onToggleScreenShare={() => {
-            if (media.isScreenSharing) media.stopScreenShare();
-            else void media.startScreenShare();
-          }}
-          onToggleChat={() => {
-            setChatOpen((open) => !open);
-            setParticipantsOpen(false);
-          }}
-          onToggleParticipants={() => {
-            setParticipantsOpen((open) => !open);
-            setChatOpen(false);
-          }}
-          onReact={(emoji: ReactionEmoji) => {
-            send({ type: 'reaction', emoji });
-          }}
-          onLeave={handleLeave}
-        />
-      </main>
-    </TooltipProvider>
+        <div className="flex items-center gap-3">
+          {status === 'reconnecting' && (
+            <span className="text-warning flex items-center gap-1.5 text-xs" role="status">
+              <Loader2 className="size-3.5 animate-spin" />
+              {statusDetail ?? 'Reconnecting…'}
+            </span>
+          )}
+          {status === 'failed' && (
+            <span className="text-danger flex items-center gap-1.5 text-xs" role="alert">
+              <WifiOff className="size-3.5" />
+              {statusDetail ?? 'Disconnected'}
+            </span>
+          )}
+          <span className="text-content-muted text-xs tabular-nums">{formatDuration(elapsed)}</span>
+        </div>
+      </header>
+
+      {/* Stage */}
+      <div className="relative flex min-h-0 flex-1 gap-3 px-3 pb-1">
+        <div className="relative min-w-0 flex-1">
+          <VideoGrid
+            self={self}
+            peers={peers}
+            localStream={media.stream}
+            isScreenSharing={media.isScreenSharing}
+          />
+          <ReactionOverlay />
+        </div>
+
+        {sidePanelOpen && (
+          <div className="w-full max-w-sm shrink-0 md:w-80">
+            {chatOpen ? (
+              <ChatPanel
+                selfId={self?.id ?? null}
+                onSend={(text) => {
+                  send({ type: 'chat', text });
+                }}
+                onTypingChange={(isTyping) => {
+                  send({ type: 'typing', isTyping });
+                }}
+                onClose={() => {
+                  setChatOpen(false);
+                }}
+              />
+            ) : (
+              <ParticipantsPanel
+                self={self}
+                peers={peers}
+                onClose={() => {
+                  setParticipantsOpen(false);
+                }}
+              />
+            )}
+          </div>
+        )}
+      </div>
+
+      <ControlBar
+        audioEnabled={media.audioEnabled}
+        videoEnabled={media.videoEnabled}
+        isScreenSharing={media.isScreenSharing}
+        canScreenShare={typeof navigator.mediaDevices?.getDisplayMedia === 'function'}
+        chatOpen={chatOpen}
+        participantsOpen={participantsOpen}
+        unreadCount={unreadCount}
+        participantCount={peers.length + (self ? 1 : 0)}
+        onToggleAudio={media.toggleAudio}
+        onToggleVideo={media.toggleVideo}
+        onToggleScreenShare={() => {
+          if (media.isScreenSharing) media.stopScreenShare();
+          else void media.startScreenShare();
+        }}
+        onToggleChat={() => {
+          setChatOpen((open) => !open);
+          setParticipantsOpen(false);
+        }}
+        onToggleParticipants={() => {
+          setParticipantsOpen((open) => !open);
+          setChatOpen(false);
+        }}
+        onReact={(emoji: ReactionEmoji) => {
+          send({ type: 'reaction', emoji });
+        }}
+        onLeave={handleLeave}
+      />
+    </main>
   );
 }

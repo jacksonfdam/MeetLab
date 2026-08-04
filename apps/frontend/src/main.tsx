@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App';
 import { AppErrorBoundary } from './components/app-error-boundary';
+import { TooltipProvider } from './components/ui/tooltip';
 import './index.css';
 
 /**
@@ -11,13 +12,20 @@ import './index.css';
  *
  * The nesting order is deliberate:
  *
- *   StrictMode      → development-only correctness checks
- *     ErrorBoundary → catches render errors from everything below
- *       BrowserRouter
- *         App
+ *   StrictMode        → development-only correctness checks
+ *     ErrorBoundary   → catches render errors from everything below
+ *       TooltipProvider
+ *         BrowserRouter
+ *           App
  *
  * The error boundary sits *outside* the router so that a crash in a route
  * still leaves the user with a working page rather than a blank screen.
+ *
+ * `TooltipProvider` is at the root rather than inside the meeting screen.
+ * Radix throws if a `Tooltip` renders without a provider above it, and the
+ * theme toggle — which uses one — appears on every screen. Scoping the
+ * provider to one route made the landing page crash on mount, which is
+ * exactly the kind of bug no amount of type checking will find for you.
  *
  * On StrictMode: in development it mounts every component twice and runs every
  * effect twice. This is not a bug to work around — it is a detector for
@@ -35,9 +43,11 @@ if (!container) {
 createRoot(container).render(
   <StrictMode>
     <AppErrorBoundary>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <TooltipProvider>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </TooltipProvider>
     </AppErrorBoundary>
     {/*
       Vercel Analytics. Privacy-first by design: it records page views and Web
