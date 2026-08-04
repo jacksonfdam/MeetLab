@@ -1,0 +1,183 @@
+@import 'tailwindcss';
+
+/*
+ * Tailwind CSS 4 is configured in CSS, not in a `tailwind.config.js`.
+ *
+ * There is no config file in this project at all, and that is the intended
+ * v4 setup: design tokens are declared with `@theme`, and Tailwind generates
+ * the matching utilities. `--color-surface: #202124` creates `bg-surface`,
+ * `text-surface`, `border-surface` and the rest, automatically.
+ */
+
+/*
+ * Dark mode by class rather than by media query.
+ *
+ * The default `dark:` variant follows the operating system, which means a user
+ * cannot override it in the app. Meetings get taken in bright rooms on
+ * machines set to dark, and vice versa, so an explicit toggle matters here.
+ * `@custom-variant` rewires `dark:` to look for a `.dark` ancestor instead.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Palette.
+ *
+ * Two layers on purpose. The raw values live on `:root` and `.dark` as plain
+ * CSS custom properties, so switching theme is one class change on <html> and
+ * requires no JavaScript re-render. `@theme inline` then maps those variables
+ * onto Tailwind's token namespace so `bg-surface` resolves through the same
+ * variable and therefore changes with the theme too.
+ *
+ * Colours are in oklch. Unlike hex or hsl, equal lightness steps in oklch look
+ * equally light to the eye, so a ramp built this way stays balanced when the
+ * hue changes — which is exactly what you want for a UI that has to work in
+ * both themes.
+ */
+:root {
+  --canvas: oklch(0.985 0 0);
+  --surface: oklch(1 0 0);
+  --surface-raised: oklch(0.968 0.002 250);
+  --surface-sunken: oklch(0.94 0.003 250);
+  --content: oklch(0.22 0.01 250);
+  --content-muted: oklch(0.5 0.012 250);
+  --line: oklch(0.9 0.004 250);
+
+  --accent: oklch(0.55 0.19 262);
+  --accent-content: oklch(0.99 0 0);
+  --accent-soft: oklch(0.94 0.03 262);
+
+  --danger: oklch(0.55 0.21 26);
+  --danger-content: oklch(0.99 0 0);
+
+  --success: oklch(0.6 0.15 152);
+  --warning: oklch(0.72 0.16 78);
+
+  --radius: 0.75rem;
+}
+
+.dark {
+  /* Tuned close to Meet's own dark surfaces: near-black, very slightly cool. */
+  --canvas: oklch(0.19 0.004 260);
+  --surface: oklch(0.24 0.005 260);
+  --surface-raised: oklch(0.29 0.006 260);
+  --surface-sunken: oklch(0.15 0.004 260);
+  --content: oklch(0.96 0.002 260);
+  --content-muted: oklch(0.72 0.008 260);
+  --line: oklch(0.34 0.007 260);
+
+  /* Lighter and less saturated than the light-mode accent. A colour that
+     reads as "vivid blue" on white becomes a glaring one on near-black. */
+  --accent: oklch(0.78 0.13 258);
+  --accent-content: oklch(0.2 0.02 260);
+  --accent-soft: oklch(0.32 0.05 258);
+
+  --danger: oklch(0.65 0.2 25);
+  --danger-content: oklch(0.15 0.01 25);
+
+  --success: oklch(0.72 0.16 152);
+  --warning: oklch(0.8 0.15 80);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-content: var(--content);
+  --color-content-muted: var(--content-muted);
+  --color-line: var(--line);
+
+  --color-accent: var(--accent);
+  --color-accent-content: var(--accent-content);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-danger: var(--danger);
+  --color-danger-content: var(--danger-content);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+
+  --radius-card: var(--radius);
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
+  --animate-float-up: float-up 2.4s ease-out forwards;
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--success) 60%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 0.6rem transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.7);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(-0.5rem) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-7rem) scale(1);
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-canvas text-content font-sans antialiased;
+    /* iOS Safari: keep the control bar clear of the home indicator. */
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /*
+   * Only show focus rings for keyboard users. `:focus-visible` — rather than
+   * `:focus` — is what makes a mouse click on a button not leave a ring behind
+   * while still keeping the app fully navigable by keyboard.
+   */
+  :focus-visible {
+    @apply outline-accent outline-2 outline-offset-2;
+  }
+
+  /*
+   * Respect a user's reduced-motion preference. Vestibular disorders are real,
+   * and an app full of floating emoji and sliding panels is exactly the kind
+   * that triggers them.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility scrollbar-slim {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
