@@ -25,15 +25,46 @@ const nodeEnvSchema = z.enum(['development', 'test', 'production']);
  * transform rather than feeding it. (Zod 3 did the opposite; `.prefault()` is
  * the v4 spelling if you want the old input-side behaviour.)
  */
-const csvSchema = z
-  .string()
-  .transform((value) =>
-    value
-      .split(',')
-      .map((entry) => entry.trim())
-      .filter((entry) => entry.length > 0),
-  )
-  .pipe(z.array(z.string()));
+/*
+ * Both type parameters are constrained: `ZodType<Output, Input>`. Constraining
+ * only the output leaves the input as `unknown`, and `.pipe()` then refuses the
+ * array because it cannot prove each element accepts a string.
+ */
+function csvOf<S extends z.ZodType<string, string>>(item: S) {
+  return z
+    .string()
+    .transform((value) =>
+      value
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter((entry) => entry.length > 0),
+    )
+    .pipe(z.array(item));
+}
+
+const csvSchema = csvOf(z.string());
+
+/**
+ * ICE server URL shapes.
+ *
+ * Worth validating because a malformed ICE URL is the most expensive kind of
+ * misconfiguration this service has: nothing fails at boot, nothing appears in
+ * the logs, calls work perfectly on your own network, and only users who need
+ * NAT traversal — roughly 10-15% — cannot connect.
+ *
+ * Be clear about the limit, though. This catches a missing or wrong *scheme*
+ * (`stun.l.google.com:19302`, `http://...`), which is the common typo. It
+ * cannot catch a wrong *port number*: `stun:stun.l.google.com:1930` is
+ * perfectly well-formed and simply is not a STUN server. No schema can know
+ * that. For those, the only real check is a call between two networks.
+ */
+const stunUrlSchema = z.string().regex(/^stuns?:[^\s:]+(:\d{1,5})?(\?transport=(udp|tcp))?$/, {
+  error: 'STUN URLs must look like "stun:host:port" — the "stun:" scheme is required.',
+});
+
+const turnUrlSchema = z.string().regex(/^turns?:[^\s:]+(:\d{1,5})?(\?transport=(udp|tcp))?$/, {
+  error: 'TURN URLs must look like "turn:host:3478" — the "turn:" scheme is required.',
+});
 
 const envSchema = z
   .object({
@@ -62,10 +93,10 @@ const envSchema = z
     PUBLIC_WS_URL: z.url().optional(),
 
     /** STUN lets a peer discover its public address. Google's is fine to learn on. */
-    STUN_URLS: csvSchema.default(['stun:stun.l.google.com:19302']),
+    STUN_URLS: csvOf(stunUrlSchema).default(['stun:stun.l.google.com:19302']),
 
     /** TURN relays media when a direct path cannot be found. Optional. */
-    TURN_URL: z.string().optional(),
+    TURN_URL: turnUrlSchema.optional(),
     TURN_USERNAME: z.string().optional(),
     TURN_CREDENTIAL: z.string().optional(),
 
